@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TabWatch Logo: Minimalist Tablet + S-Pen (Kalem) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Tablet Gövdesi (İnce Çerçeveli Modern Tablet) -->
+    <path
+        android:pathData="M33,28 L67,28 A5,5 0 0,1 72,33 L72,75 A5,5 0 0,1 67,80 L33,80 A5,5 0 0,1 28,75 L28,33 A5,5 0 0,1 33,28 Z"
+        android:fillColor="#121318"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2" />
+
+    <!-- Tablet Ekran İçi Minimal Çizgiler -->
+    <path
+        android:pathData="M36,40 L56,40 M36,48 L50,48 M36,56 L46,56"
+        android:strokeColor="#71717A"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Tablet Alt Görev Çubuğu Çizgisi -->
+    <path
+        android:pathData="M44,74 L56,74"
+        android:strokeColor="#A1A1AA"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+
+    <!-- S-Pen (Kalem) Gövdesi (Çapraz) -->
+    <path
+        android:pathData="M51,63 L75,39 L81,45 L57,69 Z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#09090B"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+
+    <!-- S-Pen Kalem Ucu (Nib) -->
+    <path
+        android:pathData="M51,63 L46,72 L57,69 Z"
+        android:fillColor="#38BDF8" />
+
+    <!-- S-Pen Üst Klips / Buton Detayı -->
+    <path
+        android:pathData="M75,39 L78,36 A2,2 0 0,1 81,36 L84,39 A2,2 0 0,1 84,42 L81,45 Z"
+        android:fillColor="#38BDF8" />
+</vector>
