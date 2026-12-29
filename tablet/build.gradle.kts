@@ -11,8 +11,8 @@ android {
         applicationId = "com.tabwatch.tablet"
         minSdk = 30
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.2.8"
+        versionCode = 15
+        versionName = "1.3.2"
     }
 
     buildTypes {

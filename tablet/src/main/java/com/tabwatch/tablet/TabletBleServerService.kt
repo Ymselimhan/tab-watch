@@ -104,6 +104,7 @@ class TabletBleServerService : Service() {
 
         fun notifyTouchGuardState() {
             instance?.broadcastTouchGuardState()
+            instance?.triggerImmediateStatePush()
         }
     }
 
@@ -380,6 +381,11 @@ class TabletBleServerService : Service() {
                                 !approvedName.startsWith("Saat (") &&
                                 name.equals(approvedName, ignoreCase = true) -> {
                                 TabletRepository.approveWatch(applicationContext, device.address, name)
+                                true
+                            }
+                            subscribedDevices.isEmpty() && name.startsWith("Saat (") -> {
+                                val keptName = approvedName?.takeIf { it.isNotBlank() } ?: name
+                                TabletRepository.approveWatch(applicationContext, device.address, keptName)
                                 true
                             }
                             else -> false

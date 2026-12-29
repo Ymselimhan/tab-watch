@@ -253,6 +253,10 @@ class WatchBleClientService : Service() {
         } else {
             ensureNotificationChannels()
         }
+        if (intent?.action == ACTION_UI_START) {
+            failedScanCount = 0
+            scanPauseUntilMs = 0L
+        }
         if (!WatchRepository.connected.value && !isConnecting) {
             startBleScan()
         }
@@ -519,10 +523,14 @@ class WatchBleClientService : Service() {
                     !advName.isNullOrBlank() &&
                     !pairedName.startsWith("Tablet (") &&
                     advName.equals(pairedName, ignoreCase = true)
-                if (!addrMatches && !nameMatches) return
-                if (!addrMatches && nameMatches) {
-                    // Android BLE Privacy (RPA) rotated the tablet MAC — update stored address seamlessly
-                    WatchRepository.savePairedTablet(applicationContext, device.address, advName!!)
+                val allowRpaFallback = advName.isNullOrBlank() ||
+                    pairedName.isNullOrBlank() ||
+                    pairedName.startsWith("Tablet (")
+                if (!addrMatches && !nameMatches && !allowRpaFallback) return
+                if (!addrMatches && (nameMatches || allowRpaFallback)) {
+                    // Android BLE Privacy (RPA) rotated the tablet MAC or scan response omitted device name
+                    val updatedName = advName ?: pairedName ?: "Tablet (${device.address.takeLast(5)})"
+                    WatchRepository.savePairedTablet(applicationContext, device.address, updatedName)
                 }
                 WatchRepository.setRssi(result.rssi)
                 stopBleScan()
@@ -551,9 +559,11 @@ class WatchBleClientService : Service() {
         activeGatt = device.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }
 
-    private fun closeGatt() {
+    private fun closeGatt(alreadyDisconnected: Boolean = false) {
         runCatching {
-            activeGatt?.disconnect()
+            if (!alreadyDisconnected) {
+                activeGatt?.disconnect()
+            }
             activeGatt?.close()
         }
         activeGatt = null
@@ -575,13 +585,17 @@ class WatchBleClientService : Service() {
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 Log.w(TAG, "Disconnected from Tablet GATT (status=$status)")
                 isConnecting = false
+                failedScanCount = 0
+                scanPauseUntilMs = 0L
                 WatchRepository.setConnection(false, "BAĞLANTI KOPTU")
                 refreshNowBarAndMedia(WatchRepository.tabletState.value)
                 TabWatchTileService.requestUpdate(this@WatchBleClientService)
-                closeGatt()
+                closeGatt(alreadyDisconnected = true)
                 scope.launch {
                     delay(1200L)
-                    startBleScan()
+                    if (!WatchRepository.connected.value && !isConnecting) {
+                        startBleScan()
+                    }
                 }
             }
         }

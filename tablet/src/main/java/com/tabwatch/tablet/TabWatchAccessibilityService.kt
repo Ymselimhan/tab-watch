@@ -63,11 +63,17 @@ class TabWatchAccessibilityService : AccessibilityService() {
                 Intent.ACTION_USER_PRESENT -> {
                     val cur = _guardMode.value
                     if (cur != TabletGuardMode.NONE) {
+                        val km = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
+                        if (intent.action == Intent.ACTION_SCREEN_ON && km?.isKeyguardLocked == true) {
+                            return
+                        }
+                        lockActivatedAtMs = System.currentTimeMillis()
                         mainHandler.post {
-                            if (_guardMode.value != TabletGuardMode.NONE &&
-                                (overlayView == null || overlayView?.isAttachedToWindow != true)
-                            ) {
-                                showOverlayInternal(blackout = cur == TabletGuardMode.BLACKOUT)
+                            val keyguardLocked = (getSystemService(KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+                            val active = _guardMode.value
+                            if (!keyguardLocked && active != TabletGuardMode.NONE) {
+                                lockActivatedAtMs = System.currentTimeMillis()
+                                showOverlayInternal(blackout = active == TabletGuardMode.BLACKOUT)
                             }
                         }
                     }
@@ -168,7 +174,7 @@ class TabWatchAccessibilityService : AccessibilityService() {
         val km = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
         if (km?.isKeyguardLocked == true) return
         val now = System.currentTimeMillis()
-        if (now - lockActivatedAtMs < 450L) return
+        if (now - lockActivatedAtMs < 1000L) return
 
         val type = event.eventType
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&

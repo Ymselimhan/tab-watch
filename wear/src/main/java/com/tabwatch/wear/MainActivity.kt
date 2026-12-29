@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        if (currentPage <= 1 &&
+        if ((currentPage == 0 || currentPage == 2) &&
             ev.action == MotionEvent.ACTION_SCROLL &&
             (ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER) || ev.isFromSource(InputDevice.SOURCE_CLASS_POINTER))
         ) {
@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TabWatchWearApp(onPageChanged: (Int) -> Unit = {}) {
     val context = LocalContext.current
-    val pagerState = rememberPagerState(pageCount = { 4 })
+    val pagerState = rememberPagerState(pageCount = { 5 })
 
     LaunchedEffect(pagerState.currentPage) {
         onPageChanged(pagerState.currentPage)
@@ -206,12 +206,13 @@ fun TabWatchWearApp(onPageChanged: (Int) -> Unit = {}) {
         ) { page ->
             when (page) {
                 0 -> ControlAndStatusPage(connected, statusText, rssi, state, pairedName)
-                1 -> MediaAndRotaryPage(state)
-                2 -> NotificationsMirrorPage(
+                1 -> TouchGuardPage(connected, state)
+                2 -> MediaAndRotaryPage(state)
+                3 -> NotificationsMirrorPage(
                     notifications = state.notifications,
                     onReplyClick = { item -> launchWatchTextInput("${item.appName} Yanıtla", item.key) }
                 )
-                3 -> AppsAndNotesPage(
+                4 -> AppsAndNotesPage(
                     apps = state.quickApps,
                     voiceStatus = voiceStatus,
                     onWriteNote = { launchWatchTextInput("Tablete Not / Pano Gönder", null) }
@@ -226,7 +227,7 @@ fun TabWatchWearApp(onPageChanged: (Int) -> Unit = {}) {
                 .padding(bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            repeat(4) { index ->
+            repeat(5) { index ->
                 Box(
                     modifier = Modifier
                         .width(if (pagerState.currentPage == index) 10.dp else 4.dp)
@@ -524,6 +525,162 @@ private fun ControlAndStatusPage(
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFFA1A1AA)
             )
+        }
+    }
+}
+
+@Composable
+private fun TouchGuardPage(
+    connected: Boolean,
+    state: TabletState
+) {
+    val context = LocalContext.current
+    val guardMode = state.guardMode.uppercase()
+    val isLocked = guardMode == "FREEZE" || guardMode == "BLACKOUT"
+    val isBlackout = guardMode == "BLACKOUT"
+
+    val statusDotColor = when {
+        !connected -> Color(0xFFEF4444)
+        !state.accessibilityEnabled -> Color(0xFFF59E0B)
+        isLocked -> Color(0xFFEF4444)
+        else -> Color(0xFF22C55E)
+    }
+
+    val statusLabel = when {
+        !connected -> "Tablet bağlı değil"
+        !state.accessibilityEnabled -> "Erişilebilirlik kapalı!"
+        isBlackout -> "SİYAH PERDE AKTİF"
+        isLocked -> "Dokunmatik DONDURULDU"
+        else -> "Dokunmatik Açık"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        // Üst başlık + durum
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    vibrateWatchTick(context)
+                    if (connected) {
+                        WatchBleClientService.sendCommand(context, "ping")
+                    } else {
+                        WatchBleClientService.reconnectNow(context)
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(statusDotColor)
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = "TOUCHGUARD",
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFA1A1AA)
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = statusLabel,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isLocked) Color(0xFFFCA5A5) else Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Ana Dondur / Kilidi Aç butonu
+        val primaryBg = if (isLocked) Color(0xFFDC2626) else Color(0xFFF59E0B)
+        val primaryFg = if (isLocked) Color.White else Color(0xFF090D16)
+        val primaryLabel = if (isLocked) "🔓 KİLİDİ AÇ" else "🔒 DONDUR"
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .height(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(primaryBg)
+                .clickable {
+                    vibrateWatchTick(context, strong = true)
+                    WatchBleClientService.sendCommand(context, "guard_freeze", arg = "toggle")
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = primaryLabel,
+                color = primaryFg,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+
+        // Alt ikili butonlar: Siyah Perde + Ekranı Kilitle
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isBlackout) Color(0xFF7C3AED) else Color(0xFF1E293B))
+                    .clickable {
+                        vibrateWatchTick(context, strong = true)
+                        WatchBleClientService.sendCommand(context, "guard_blackout", arg = "toggle")
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isBlackout) "Perdeyi Aç" else "🌙 Siyah",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF1E293B))
+                    .clickable {
+                        vibrateWatchTick(context, strong = true)
+                        WatchBleClientService.sendCommand(context, "lock_screen")
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "📱 Kilitle",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

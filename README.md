@@ -2,7 +2,7 @@
 
 # TabWatch
 
-**Version:** `v1.2.8`
+**Version:** `v1.3.2` (Tablet `v1.3.2` / Wear `v1.3.1`)
 
 A lightweight, low-latency **Bluetooth Low Energy (BLE) GATT** bridge between an **Android Tablet** and a **Wear OS Watch**—built without relying on Google Play Services Data Layer or cloud relays. Control your tablet, mirror and reply to notifications, manage media and volume with the rotary bezel, send voice or text memos, and monitor tablet status right from your wrist.
 

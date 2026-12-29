@@ -77,7 +77,9 @@ data class TabletState(
     val mediaApp: String = "",
     val notifications: List<TabletNotificationItem> = emptyList(),
     val quickApps: List<TabletAppItem> = emptyList(),
-    val lastNoteStatus: String = ""
+    val lastNoteStatus: String = "",
+    val guardMode: String = "NONE",
+    val accessibilityEnabled: Boolean = false
 ) {
     fun toJson(): String {
         val root = JSONObject()
@@ -97,6 +99,8 @@ data class TabletState(
         root.put("mediaArtist", mediaArtist)
         root.put("mediaApp", mediaApp)
         root.put("lastNoteStatus", lastNoteStatus)
+        root.put("guardMode", guardMode)
+        root.put("accessibilityEnabled", accessibilityEnabled)
 
         val notifArr = JSONArray()
         notifications.take(8).forEach { n ->
@@ -177,7 +181,9 @@ data class TabletState(
                 mediaApp = j.optString("mediaApp", ""),
                 notifications = notifs,
                 quickApps = apps,
-                lastNoteStatus = j.optString("lastNoteStatus", "")
+                lastNoteStatus = j.optString("lastNoteStatus", ""),
+                guardMode = j.optString("guardMode", "NONE"),
+                accessibilityEnabled = j.optBoolean("accessibilityEnabled", false)
             )
         }
     }

@@ -99,7 +99,9 @@ object TabletController {
             mediaArtist = media.artist,
             mediaApp = media.appName,
             notifications = notifs,
-            quickApps = cachedQuickApps
+            quickApps = cachedQuickApps,
+            guardMode = TabWatchAccessibilityService.guardMode.value.name,
+            accessibilityEnabled = TabWatchAccessibilityService.instance != null
         )
         TabletRepository.updateState { updated }
         return updated
@@ -153,6 +155,40 @@ object TabletController {
             "lock_screen" -> {
                 val locked = TabWatchAccessibilityService.lockScreenNow()
                 TabletRepository.logEvent(if (locked) "Saatten ekran kilitlendi" else "Kilit için Erişilebilirlik izni gerekli")
+            }
+            "guard_freeze" -> {
+                val svc = TabWatchAccessibilityService.instance
+                if (svc != null) {
+                    val target = when (arg.lowercase()) {
+                        "on" -> TabletGuardMode.FREEZE
+                        "off" -> TabletGuardMode.NONE
+                        else -> if (TabWatchAccessibilityService.guardMode.value != TabletGuardMode.NONE) {
+                            TabletGuardMode.NONE
+                        } else {
+                            TabletGuardMode.FREEZE
+                        }
+                    }
+                    svc.setGuardMode(target)
+                } else {
+                    TabletRepository.logEvent("TouchGuard için Erişilebilirlik izni gerekli")
+                }
+            }
+            "guard_blackout" -> {
+                val svc = TabWatchAccessibilityService.instance
+                if (svc != null) {
+                    val target = when (arg.lowercase()) {
+                        "on" -> TabletGuardMode.BLACKOUT
+                        "off" -> TabletGuardMode.NONE
+                        else -> if (TabWatchAccessibilityService.guardMode.value == TabletGuardMode.BLACKOUT) {
+                            TabletGuardMode.NONE
+                        } else {
+                            TabletGuardMode.BLACKOUT
+                        }
+                    }
+                    svc.setGuardMode(target)
+                } else {
+                    TabletRepository.logEvent("TouchGuard için Erişilebilirlik izni gerekli")
+                }
             }
             "ring_toggle" -> {
                 val nowRinging = toggleRing(context)

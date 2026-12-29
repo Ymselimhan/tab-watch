@@ -2,7 +2,7 @@
 
 # TabWatch
 
-**Sürüm:** `v1.2.8`
+**Sürüm:** `v1.3.2` (Tablet `v1.3.2` / Saat `v1.3.1`)
 
 Google Play Services Data Layer veya bulut sunuculara ihtiyaç duymadan, **Android Tablet** ile **Wear OS Saat** arasında doğrudan **Bluetooth Low Energy (BLE) GATT** üzerinden çalışan hafif ve düşük gecikmeli bir köprü uygulamasıdır. Tabletinizi bileğinizden yönetin, bildirimleri aynalayıp yanıtlayın, medya ve sesi döner çerçeve/kurma koluyla kontrol edin, sesli veya yazılı not gönderin ve tablet durumunu anlık takip edin.
 
